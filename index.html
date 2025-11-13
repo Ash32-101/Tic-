@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — Playable Template</title>
+<style>
+  :root{
+    --accent: #1b1b1b;
+    --x-color: #1b2832;
+    --o-color: #f05a28;
+    --win-color: rgba(255,215,0,0.25);
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:#fff;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* Page container uses your image as background */
+  .stage{
+    position:relative;
+    width:100%;
+    max-width:1000px;
+    margin:12px auto;
+    padding:28px;
+    box-sizing:border-box;
+    background: center / contain no-repeat url('/mnt/data/8843B92E-1DFD-4FD2-9294-8B4828BA8DC6.jpeg');
+    /* keep some space so overlays align visually */
+    min-height: 920px;
+  }
+
+  /* Controls */
+  .controls{
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display:flex;
+    gap:8px;
+    align-items:center;
+    z-index:50;
+    background: rgba(255,255,255,0.85);
+    border-radius:8px;
+    padding:6px 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .controls .turn {
+    font-weight:600;
+    color:var(--accent);
+  }
+  button.reset {
+    border:0;
+    background:#0b84ff;
+    color:white;
+    padding:8px 10px;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:600;
+  }
+
+  /* Container that holds the overlay boards (absolute so they sit on top of the image) */
+  .boards-overlay {
+    position:absolute;
+    left:6%;
+    top:16%;
+    width:88%;
+    height:70%;
+    pointer-events:none; /* default disabled (cells override) */
+    z-index:20;
+  }
+
+  /* Each mini-board */
+  .mini-board{
+    position:absolute;
+    width:40%;      /* each column about 40% wide */
+    aspect-ratio:1/1;
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    grid-template-rows: repeat(3,1fr);
+    gap:0;
+    border-radius: 12px;
+    align-items:stretch;
+    justify-items:stretch;
+    pointer-events:auto;
+    box-sizing:border-box;
+  }
+
+  /* place boards: left column & right column, top/mid/bottom */
+  /* Left column positions */
+  .b0 { left: 0%;   top: 0%; }
+  .b1 { left: 0%;   top: 33%; }
+  .b2 { left: 0%;   top: 66%; }
+  /* Right column positions (approx) */
+  .b3 { left: 54%;  top: 0%; }
+  .b4 { left: 54%;  top: 33%; }
+  .b5 { left: 54%;  top: 66%; }
+
+  /* make boards scale a little nicer on small screens */
+  @media (max-width:700px){
+    .boards-overlay{ left:4%; top:18%; width:92%; height:65%; }
+    .mini-board{ width:44%; }
+    .b3,.b4,.b5{ left:52%; }
+  }
+
+  /* Cells */
+  .cell {
+    border: 3px solid rgba(27,27,27,0.12);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: clamp(20px, 6vw, 42px);
+    font-weight:800;
+    cursor:pointer;
+    user-select:none;
+    transition: background .12s ease, color .12s;
+    background: rgba(255,255,255,0.02);
+  }
+  /* Draw the thicker grid lines like the image: create vertical and horizontal separators by hiding borders on edges */
+  .mini-board .cell{ border-color: transparent; }
+  .mini-board .cell:nth-child(1), .mini-board .cell:nth-child(2), .mini-board .cell:nth-child(3) { border-bottom:3px solid rgba(0,0,0,0.4); }
+  .mini-board .cell:nth-child(4), .mini-board .cell:nth-child(5), .mini-board .cell:nth-child(6) { border-bottom:3px solid rgba(0,0,0,0.4); }
+  .mini-board .cell:nth-child(1), .mini-board .cell:nth-child(4), .mini-board .cell:nth-child(7) { border-right:3px solid rgba(0,0,0,0.4); }
+  .mini-board .cell:nth-child(2), .mini-board .cell:nth-child(5), .mini-board .cell:nth-child(8) { border-right:3px solid rgba(0,0,0,0.4); }
+
+  /* X and O colors */
+  .cell.x { color: var(--x-color); }
+  .cell.o { color: var(--o-color); }
+
+  /* When a board is won */
+  .mini-board.won { box-shadow: 0 6px 24px rgba(0,0,0,0.12) inset; }
+  .mini-board.won .cell.win { background: var(--win-color); }
+
+  /* Disabled board */
+  .mini-board.locked { opacity:0.7; pointer-events:none; }
+
+  /* Footer small legend */
+  .legend {
+    position:absolute;
+    left:12px;
+    bottom:12px;
+    z-index:50;
+    background: rgba(255,255,255,0.85);
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:13px;
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+  .dot.x { background: var(--x-color); }
+  .dot.o { background: var(--o-color); }
+
+  /* message */
+  .message {
+    position:absolute;
+    left:50%;
+    transform:translateX(-50%);
+    bottom:18px;
+    background: rgba(255,255,255,0.9);
+    padding:8px 12px;
+    border-radius:8px;
+    font-weight:600;
+    z-index:60;
+  }
+
+</style>
+</head>
+<body>
+  <div class="stage" role="main" aria-label="Tic Tac Toe template with six boards">
+    <div class="controls" aria-hidden="false">
+      <div class="turn">Turn: <span id="currentTurn">X</span></div>
+      <button class="reset" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="boards-overlay" id="boardsOverlay" aria-hidden="false">
+      <!-- Six mini-boards -->
+      <div class="mini-board b0" data-index="0"></div>
+      <div class="mini-board b1" data-index="1"></div>
+      <div class="mini-board b2" data-index="2"></div>
+      <div class="mini-board b3" data-index="3"></div>
+      <div class="mini-board b4" data-index="4"></div>
+      <div class="mini-board b5" data-index="5"></div>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <div><span class="dot x"></span> X</div>
+      <div><span class="dot o"></span> O</div>
+    </div>
+
+    <div class="message" id="message" aria-live="polite">Click a cell to play</div>
+  </div>
+
+<script>
+/*
+Simple multi-board Tic-Tac-Toe
+- 6 boards
+- local two-player alternating turns (X then O)
+- each board win is detected and highlighted
+- full or won boards become locked
+*/
+
+const WIN_COMBOS = [
+  [0,1,2],[3,4,5],[6,7,8], // rows
+  [0,3,6],[1,4,7],[2,5,8], // cols
+  [0,4,8],[2,4,6]          // diagonals
+];
+
+const boards = []; // will hold 6 arrays of 9 values: '', 'X', or 'O'
+let current = 'X';
+
+const overlay = document.getElementById('boardsOverlay');
+const messageEl = document.getElementById('message');
+const turnEl = document.getElementById('currentTurn');
+
+function createBoards(){
+  for(let i=0;i<6;i++){
+    const mb = overlay.querySelector(`.mini-board[data-index="${i}"]`);
+    mb.innerHTML = ''; // clear
+    // create 9 cells
+    const cells = [];
+    for(let c=0;c<9;c++){
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.setAttribute('data-index', c);
+      cell.setAttribute('role','button');
+      cell.setAttribute('aria-label', `Board ${i+1} cell ${c+1}`);
+      cell.tabIndex = 0;
+      mb.appendChild(cell);
+
+      // click handler
+      cell.addEventListener('click', () => handleCellClick(i, c));
+      // also support keyboard activation
+      cell.addEventListener('keydown', (e)=>{
+        if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCellClick(i,c); }
+      });
+      cells.push(cell);
+    }
+    boards.push({ el: mb, cells, state: Array(9).fill(''), status: 'playing' });
+  }
+}
+
+function handleCellClick(boardIdx, cellIdx){
+  const b = boards[boardIdx];
+  if(b.status !== 'playing') return;           // ignore locked/won
+  if(b.state[cellIdx]) return;                 // occupied
+
+  // put symbol
+  b.state[cellIdx] = current;
+  const cellEl = b.cells[cellIdx];
+  cellEl.textContent = current;
+  cellEl.classList.add(current.toLowerCase());
+
+  // check win/draw
+  const winner = checkWinner(b.state);
+  if(winner){
+    b.status = 'won';
+    b.el.classList.add('won');
+    // mark winning cells
+    for(const combo of WIN_COMBOS){
+      if(combo.every(i => b.state[i] === winner)){
+        combo.forEach(i => b.cells[i].classList.add('win'));
+        break;
+      }
+    }
+    message(`${winner} wins board ${boardIdx+1}!`);
+    // lock board visually
+    b.el.classList.add('locked');
+  }else if (b.state.every(s => s !== '')){
+    b.status = 'draw';
+    message(`Board ${boardIdx+1} is a draw.`);
+    b.el.classList.add('locked');
+  } else {
+    // continue
+    // no special action
+  }
+
+  // swap turn
+  current = current === 'X' ? 'O' : 'X';
+  turnEl.textContent = current;
+  checkOverall();
+}
+
+function checkWinner(state){
+  for(const combo of WIN_COMBOS){
+    const [a,b,c] = combo;
+    if(state[a] && state[a] === state[b] && state[a] === state[c]){
+      return state[a];
+    }
+  }
+  return null;
+}
+
+function resetAll(){
+  boards.forEach(b => {
+    b.state.fill('');
+    b.status = 'playing';
+    b.el.classList.remove('won','locked');
+    b.cells.forEach(cell => {
+      cell.textContent = '';
+      cell.classList.remove('x','o','win');
+    });
+  });
+  current = 'X';
+  turnEl.textContent = current;
+  message('Reset. X to start.');
+}
+
+function message(txt){
+  messageEl.textContent = txt;
+  setTimeout(()=> {
+    // revert to default short hint if no active message
+    if(messageEl.textContent === txt){
+      messageEl.textContent = 'Click a cell to play';
+    }
+  }, 2500);
+}
+
+/* Check if all boards are finished and announce summary */
+function checkOverall(){
+  const finished = boards.filter(b => b.status !== 'playing');
+  if(finished.length === boards.length){
+    // count X and O board wins
+    let xWins=0,oWins=0,draws=0;
+    boards.forEach((b, idx) => {
+      if(b.status === 'won'){
+        // find who won by checking cell content in a winning combo
+        const w = checkWinner(b.state);
+        if(w === 'X') xWins++; else if(w === 'O') oWins++;
+      } else if (b.status === 'draw') draws++;
+    });
+    message(`All boards done — X:${xWins} O:${oWins} Draws:${draws}`);
+    // lock overlays
+    // (they're already locked individually)
+  }
+}
+
+/* Initialize */
+createBoards();
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+turnEl.textContent = current;
+</script>
+</body>
+</html>
